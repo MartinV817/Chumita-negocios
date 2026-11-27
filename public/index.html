@@ -117,7 +117,7 @@ button.bd{cursor:pointer}
 .entrar{border:0;border-radius:18px;padding:15px;font-size:17px;font-weight:700;background:var(--gr);color:#1A0E00}.entrar:disabled{opacity:.85;cursor:wait}.lk input:disabled{opacity:.6}
 .sp{display:inline-block;width:16px;height:16px;border:2.5px solid #1A0E00;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
 .shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.app.in{animation:fadeUp .5s ease both}@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.app.in{animation:fadeUp .5s ease both}@keyframes fadeUp{from{opacity:0}to{opacity:1}}
 .ore{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}.ore i{position:absolute;bottom:-30px;opacity:0;animation:rise linear infinite}
 @keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:.2}100%{transform:translateY(-75vh) rotate(160deg);opacity:0}}
 body:not(.admin) .adm{display:none}
@@ -154,6 +154,13 @@ body:not([data-tab="home"]) .acts{display:none}
 .am-puff{animation:puff 2.4s ease-out infinite;opacity:0}.am-puff.p2{animation-delay:1.2s}@keyframes puff{0%{transform:translate(0,0) scale(.6);opacity:.7}100%{transform:translate(8px,-20px) scale(1.5);opacity:0}}
 .am-road{animation:road .8s linear infinite}@keyframes road{to{stroke-dashoffset:-30}}
 @media (prefers-reduced-motion:reduce){.am-bob,.am-spin,.am-puff,.am-road{animation:none}.hand,.dprog{transition:none}}
+
+/* ===== barra y botones anclados ===== */
+.tabs{position:fixed;left:0;right:0;margin:0 auto;transform:none;bottom:0}
+.acts{position:fixed;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:480px;bottom:calc(64px + env(safe-area-inset-bottom,0px));padding:8px 14px;z-index:11;background:linear-gradient(180deg,transparent,#060C1C 38%)}
+body:not(.inapp) .tabs,body:not(.inapp) .acts{display:none}
+body[data-tab="home"] .app{padding-bottom:176px}
+.card.stk{position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:6;background:#0B1426;padding:10px 12px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -193,12 +200,6 @@ body:not([data-tab="home"]) .acts{display:none}
     <button class="ib" data-a="guide" aria-label="Guía de Hapi" style="color:var(--y)"><svg class="ic"><use href="#i-book"/></svg></button>
   </div>
   <div id="wban" class="wban hide" data-a="pers">⚠ <b id="wn"></b>. Toca para ver.</div>
-  <nav class="tabs" id="tabs">
-    <button data-a="tab" data-t="home" class="on"><svg class="ic"><use href="#i-home"/></svg><span>Inicio</span></button>
-    <button data-a="tab" data-t="af"><svg class="ic"><use href="#i-machine"/></svg><span>Activos fijos</span></button>
-    <button data-a="tab" data-t="faro"><svg class="ic"><use href="#i-faro"/></svg><span>Faro</span></button>
-    <button data-a="tab" data-t="cont"><svg class="ic"><use href="#i-chart"/></svg><span>Info contable</span></button>
-  </nav>
   <div class="dates"><label>Desde<input type="date" id="f"></label><label>Hasta<input type="date" id="t"></label></div>
 
   <section id="v-home">
@@ -235,21 +236,26 @@ body:not([data-tab="home"]) .acts{display:none}
   <section id="v-af" class="hide"></section>
   <section id="v-faro" class="hide"></section>
   <section id="v-cont" class="hide">
-    <div class="card">
-      <div class="sec"><span>Información contable</span></div>
-      <div class="note" style="margin:0">Para quien quiere ver los estados financieros. Para el día a día no hace falta.</div>
-      <div class="chips" id="csub" style="margin-top:10px"><button class="chip on" data-a="csub" data-v="esf">Situación</button><button class="chip" data-a="csub" data-v="eer">Resultados</button><button class="chip" data-a="csub" data-v="fe">Flujo</button></div>
-      <div class="sub" id="cdesc" style="margin-top:8px"></div>
+    <div class="card stk">
+      <div class="chips" id="csub"><button class="chip on" data-a="csub" data-v="esf">Situación</button><button class="chip" data-a="csub" data-v="eer">Resultados</button><button class="chip" data-a="csub" data-v="fe">Flujo</button></div>
+      <div class="sub" id="cdesc" style="margin-top:6px"></div>
+      <div class="exp" style="margin:10px 0 0"><button data-a="prev">Vista previa</button><button data-a="xls">Excel</button><button data-a="pdf">PDF</button></div>
     </div>
     <div id="v-esf"></div><div id="v-eer" class="hide"></div><div id="v-fe" class="hide"></div>
-    <div class="card"><div class="sec"><span>Ver o descargar todo</span></div><div class="exp" style="margin:0"><button data-a="prev">Vista previa</button><button data-a="xls">Excel</button><button data-a="pdf">PDF</button></div></div>
   </section>
-
-  <div class="acts">
+</main>
+<!-- anclados abajo: fuera del contenido para que nunca se muevan -->
+  <nav class="tabs" id="tabs">
+    <button data-a="tab" data-t="home" class="on"><svg class="ic"><use href="#i-home"/></svg><span>Inicio</span></button>
+    <button data-a="tab" data-t="af"><svg class="ic"><use href="#i-machine"/></svg><span>Activos fijos</span></button>
+    <button data-a="tab" data-t="faro"><svg class="ic"><use href="#i-faro"/></svg><span>Faro</span></button>
+    <button data-a="tab" data-t="cont"><svg class="ic"><use href="#i-chart"/></svg><span>Info contable</span></button>
+  </nav>
+<div class="acts">
     <button class="bA" data-a="act"><svg class="ic"><use href="#i-up"/></svg>ACTIVO<small>lo que tengo o me deben</small></button>
     <button class="bP" data-a="pas"><svg class="ic"><use href="#i-down"/></svg>PASIVO<small>lo que debo o pagué</small></button>
   </div>
-</main>
+
 
 <div id="shade" class="shade hide"><div class="sheet" id="sheet"></div></div>
 <div id="toast" class="toast hide" role="status"></div>
@@ -483,7 +489,7 @@ function rowHTML(o,showDate){
   var act=o.nat==='activo',u=o.cur==='USD',plus=(act||o.k==='capt');
   var sub=[o.cp,o.fac,o.x,o.by?('por '+o.by):''].filter(Boolean).join(' · ');
   var chips=natChip(o)+stateChip(o)+(o.m2m?'<i class="bd m">M2M</i>':'')+(o.det?'<i class="bd w">Detracción '+money(o.ds)+'</i>':'');
-  return '<div class="row'+(FIX?' ed':'')+'" data-ed="'+o.id+'"><div class="d">'+dm(showDate||o.d)+'</div><div class="m"><b>'+esc(o.c)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'<div class="bds">'+chips+'</div></div>'+(o.img?'<button class="ph" data-a="img" data-id="'+o.id+'" aria-label="Ver comprobante"><svg class="ic"><use href="#i-cam"/></svg></button>':'')+'<div class="a '+(plus?'in':'out')+'">'+(plus?'+':'−')+(u?usd(o.a):money(o.p))+'<small>'+(o.igs>0?'Base '+money(o.bs)+' · IGV '+money(o.igs):(u?money(o.p):''))+'</small></div></div>';
+  return '<div class="row'+(FIX?' ed':'')+'" data-ed="'+o.id+'"><div class="d">'+dm(showDate||o.d)+'</div><div class="m"><b>'+esc(o.c)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'<div class="bds">'+chips+'</div></div>'+(o.img?'<button class="ph" data-a="img" data-id="'+o.id+'" aria-label="Ver comprobante"><svg class="ic"><use href="#i-cam"/></svg></button>':'')+'<div class="a '+(plus?'in':'out')+'">'+(plus?'+':'−')+(u?usd(o.a):money(o.p))+'<small>'+(o.igs>0?'Base '+money(o.bs)+' · IGV '+(o.nat==='activo'?'débito ':'crédito ')+money(o.igs):(u?money(o.p):''))+'</small></div></div>';
 }
 function ln(l,v,cls){return '<div class="ln'+(cls&&cls.indexOf('t')===0?' t':'')+'"><span>'+l+'</span><b'+(cls==='in'?' class="in"':cls==='out'?' class="out"':'')+'>'+money(v)+'</b></div>'}
 function setNeg(el,v){el.textContent=money(v);el.classList.toggle('neg',v<0)}
@@ -566,15 +572,25 @@ function renderFe(){
   $('#v-fe').innerHTML=h;
 }
 function renderFaro(){
-  var L=S.ops.filter(function(o){return o.d>=S.from&&o.d<=S.to&&(FARO==='t'||(FARO==='v'&&o.k==='ing')||(FARO==='c'&&(o.k==='cos'||o.k==='gas')))}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
-  var b=0,i=0,tt2=0;L.forEach(function(o){b+=o.bs;i+=o.igs;tt2+=o.p});
-  $('#v-faro').innerHTML='<div class="note" style="margin:0 2px 8px"><b>Faro de compras y ventas</b> · qué compra es y qué venta es</div>'
-   +'<div class="fl"><button class="mini'+(FARO==='v'?' on':'')+'" data-a="faro" data-v="v">Ventas</button><button class="mini'+(FARO==='c'?' on':'')+'" data-a="faro" data-v="c">Compras y gastos</button><button class="mini'+(FARO==='t'?' on':'')+'" data-a="faro" data-v="t">Todo</button></div>'
-   +'<div class="card blk">'+ln('Base (sin IGV)',r2(b))+ln('IGV',r2(i))+ln('Total ('+L.length+' documento'+(L.length===1?'':'s')+')',r2(tt2),'t')+'</div>'
-   +'<div class="card">'+(L.map(function(o){return rowHTML(o)}).join('')||'<div class="empty">Aún no hay documentos en estas fechas.</div>')+'</div>';
+  var inR=S.ops.filter(function(o){return o.d>=S.from&&o.d<=S.to});
+  var isV=function(o){return o.k==='ing'||o.k==='vaf'},isC=function(o){return o.k==='cos'||o.k==='gas'||o.k==='af'};
+  var L=inR.filter(function(o){return FARO==='t'?(isV(o)||isC(o)):FARO==='v'?isV(o):isC(o)}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+  var V=inR.filter(function(o){return isV(o)&&o.dev}),C=inR.filter(function(o){return isC(o)&&o.dev});
+  var sum=function(a,k){var s=0;a.forEach(function(o){s+=o[k]});return r2(s)};
+  var deb=sum(V,'igs'),cre=sum(C,'igs'),net=r2(cre-deb);
+  var h='<div class="note" style="margin:0 2px 8px"><b>Faro de compras y ventas</b> · qué compra es y qué venta es</div>'
+   +'<div class="card blk"><h3>IGV DEL PERÍODO</h3><div class="note">Crédito fiscal (tus compras) − débito fiscal (tus ventas)</div>'
+   +ln('Crédito fiscal (IGV de tus compras)',cre,'in')+ln('(−) Débito fiscal (IGV de tus ventas)',deb,'out')
+   +ln(net>=0?'IGV a tu favor':'IGV por pagar a SUNAT',Math.abs(net),'t')+'</div>'
+   +'<div class="fl"><button class="mini'+(FARO==='v'?' on':'')+'" data-a="faro" data-v="v">Ventas</button><button class="mini'+(FARO==='c'?' on':'')+'" data-a="faro" data-v="c">Compras y gastos</button><button class="mini'+(FARO==='t'?' on':'')+'" data-a="faro" data-v="t">Todo</button></div>';
+  if(FARO==='t')h+='<div class="card blk">'+ln('Ventas (base, sin IGV)',sum(V,'bs'),'in')+ln('Compras y gastos (base, sin IGV)',sum(C,'bs'),'out')+'</div>';
+  else{var D=FARO==='v'?V:C,lab=FARO==='v'?'Débito fiscal (IGV de ventas)':'Crédito fiscal (IGV de compras)';
+    h+='<div class="card blk">'+ln('Base (sin IGV)',sum(D,'bs'))+ln(lab,sum(D,'igs'))+ln('Total ('+D.length+' documento'+(D.length===1?'':'s')+')',sum(D,'p'),'t')+'</div>'}
+  h+='<div class="card">'+(L.map(function(o){return rowHTML(o)}).join('')||'<div class="empty">Aún no hay documentos en estas fechas.</div>')+'</div>';
+  $('#v-faro').innerHTML=h;
 }
 function showTab(t){
-  TAB=t;document.body.dataset.tab=t;
+  TAB=t;document.body.dataset.tab=t;try{window.scrollTo(0,0)}catch(e){}
   ['home','af','faro','cont'].forEach(function(k){$('#v-'+k).classList.toggle('hide',k!==t)});
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
   renderTab();
@@ -1204,11 +1220,11 @@ function docs(){
     return {rows:L.map(function(o){return [fdate(o.d),o.fac||'',o.cp||'',o.bs,o.igs,o.p,o.det?'SI':'NO',o.ds,estadoTxt(o)]}),
       total:['TOTAL '+lab+' '+periodLabel(),'','',sum(L,'bs'),sum(L,'igs'),sum(L,'p'),'',sum(L,'ds'),''],who:who};
   }
-  var RV=reg(['ing'],'VENTAS','CLIENTE'),RC=reg(['cos','gas'],'COMPRAS Y GASTOS','PROVEEDOR');
+  var RV=reg(['ing','vaf'],'VENTAS','CLIENTE'),RC=reg(['cos','gas','af'],'COMPRAS Y GASTOS','PROVEEDOR');
   function rcols(w){return [C('FECHA',12,'txt'),C('FACTURA',14,'txt'),C(w,26,'txt',1),C('BASE',13,'num'),C('IGV',12,'num'),C('PRECIO DE VENTA',15,'num'),C('AFEC.DETRAC.',12,'txt'),C('DETRACCIÓN',13,'num'),C('ESTADO',20,'txt')]}
   D.push({id:'ventas',name:'Registro de ventas',title:'REGISTRO DE VENTAS (DÉBITO FISCAL)',cols:rcols('CLIENTE'),rows:RV.rows,total:RV.total});
   D.push({id:'compras',name:'Registro de compras',title:'REGISTRO DE COMPRAS Y GASTOS (CRÉDITO FISCAL)',cols:rcols('PROVEEDOR'),rows:RC.rows,total:RC.total});
-  var cf=sum(r.c.concat(r.g),'igs'),df=sum(r.v,'igs'),net=r2(cf-df);
+  var DV=S.ops.filter(function(o){return o.dev&&o.devd>=f&&o.devd<=t}),cf=sum(DV.filter(function(o){return o.nat==='pasivo'&&(o.k==='cos'||o.k==='gas'||o.k==='af')}),'igs'),df=sum(DV.filter(function(o){return o.nat==='activo'&&(o.k==='ing'||o.k==='vaf')}),'igs'),net=r2(cf-df);
   D.push({id:'igv',name:'IGV',title:'IGV DEL PERÍODO',cols:[C('CONCEPTO',40,'txt',1),C('MONTO',16,'num'),C('NOTA',50,'txt',1)],
     rows:[['Crédito fiscal (IGV de compras y gastos)',cf,'Lo que puedes descontar'],['Débito fiscal (IGV de ventas)',df,'Lo que debes declarar'],{tot:[net>=0?'IGV A FAVOR':'IGV POR PAGAR A SUNAT',Math.abs(net),'Crédito fiscal − débito fiscal = '+pn(net)]}]});
   D.push({id:'indirecto',name:'Método indirecto',title:'MÉTODO INDIRECTO (RESULTADOS − SITUACIÓN FINANCIERA)',cols:[C('CONCEPTO',48,'txt',1),C('MONTO',16,'num'),C('NOTA',40,'txt',1)],
@@ -1604,8 +1620,9 @@ var KEEP=true,STO={
 var IDLE=45*60*1000,LAST=Date.now(),LASTSAVE=0,busyNow=false;
 function touch(){LAST=Date.now();if(LAST-LASTSAVE>20000){LASTSAVE=LAST;try{localStorage.setItem('hapi_last',String(LAST))}catch(e){}}}
 function idleFor(){var t=+localStorage.getItem('hapi_last')||0;return Date.now()-Math.max(LAST,t)}
-function showLock(){$('#main').classList.add('hide');$('#lock').classList.remove('hide');$('#pin').value='';$('#le').textContent=''}
+function showLock(){document.body.classList.remove('inapp');$('#main').classList.add('hide');$('#lock').classList.remove('hide');$('#pin').value='';$('#le').textContent=''}
 function showMain(){
+  document.body.classList.add('inapp');
   var L2=$('#lock');L2.classList.add('out');setTimeout(function(){L2.classList.add('hide');L2.classList.remove('out')},380);
   var M=$('#main');M.classList.remove('hide');M.classList.remove('in');void M.offsetWidth;M.classList.add('in');
 }
