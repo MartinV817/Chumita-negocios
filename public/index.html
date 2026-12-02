@@ -239,7 +239,7 @@ body[data-tab="home"] .app{padding-bottom:176px}
     <div class="card stk">
       <div class="chips" id="csub"><button class="chip on" data-a="csub" data-v="esf">Situación</button><button class="chip" data-a="csub" data-v="eer">Resultados</button><button class="chip" data-a="csub" data-v="fe">Flujo</button></div>
       <div class="sub" id="cdesc" style="margin-top:6px"></div>
-      <div class="exp" style="margin:10px 0 0"><button data-a="prev">Vista previa</button><button data-a="xls">Excel</button><button data-a="pdf">PDF</button></div>
+      <button class="mini" data-a="desc" style="margin-top:10px;width:100%">📄 Descargar o ver los informes</button>
     </div>
     <div id="v-esf"></div><div id="v-eer" class="hide"></div><div id="v-fe" class="hide"></div>
   </section>
@@ -618,7 +618,7 @@ function render(){
 /* ===== Capas de navegación (botón atrás del celular) ===== */
 var LAY=[],SHEETOPEN=false,TABL=false,EXITING=false,lastBack=0;
 function pushL(k){history.pushState({L:LAY.length+1},'');LAY.push(k)}
-var SMALL=/^(Salir|Confirmar|Comprobante|¿Cómo|Instalar|Dar de baja|Vincular)/;
+var SMALL=/^(Salir|Confirmar|Comprobante|¿Cómo|Instalar|Dar de baja|Vincular|Descargar)/;
 function sheet(title,body){
   var sm=SMALL.test(String(title).replace(/<[^>]*>/g,'')),el=$('#sheet');
   el.className='sheet'+(sm?'':' full');
@@ -1027,15 +1027,16 @@ document.addEventListener('click',function(e){
   else if(a==='guide')openGuide();
   else if(a==='m2m')openM2M();
   else if(a==='pers')openPers();
-  else if(a==='prev')openPreview();
-  else if(a==='xls')exportXls();
-  else if(a==='pdf')exportPdf();
+  else if(a==='prev')openPreview(b.dataset.g);
+  else if(a==='xls')exportXls(b.dataset.g);
+  else if(a==='pdf')exportPdf(b.dataset.g);
+  else if(a==='desc')openDescargar();
   else if(a==='pres')openResumen();
   else if(a==='rt'){document.querySelectorAll('#rt button').forEach(function(x){x.classList.toggle('on',x===b)});showRes(b.dataset.v)}
   else if(a==='rpdf')resumenPdf();
   else if(a==='pv'){PV=b.dataset.v;drawPreview()}
-  else if(a==='pvx')exportXls();
-  else if(a==='pvp')exportPdf();
+  else if(a==='pvx')exportXls(PVG);
+  else if(a==='pvp')exportPdf(PVG);
   else if(a==='inst')instalar();
   else if(a==='exit')doExit();
   else if(a==='cur'){setCur(b.dataset.v);recalc()}
@@ -1175,7 +1176,7 @@ function need(u){return new Promise(function(res){
 
 
 /* ===== Documentos (Excel, PDF y vista previa comparten estos cuadros) ===== */
-var PV='flujo';
+var PV='',PVG='inf';
 function periodLabel(){var a=S.from,b=S.to;return a.slice(0,7)===b.slice(0,7)?MES[+b.slice(5,7)-1]+' '+b.slice(0,4):'DEL '+fdate(a)+' AL '+fdate(b)}
 function estadoTxt(o){
   if(o.k==='capp')return 'Capital propio';if(o.k==='capt')return 'Préstamo';
@@ -1187,14 +1188,21 @@ function estadoTxt(o){
 function docs(){
   var f=S.from,t=S.to,ev=fev(f,t),ft=ftot(ev),mg=margenes(ev),r=eerr(f,t),e=esf(t),ind=indirecto(f,t),D=[],sum=function(a,k){var s=0;a.forEach(function(o){s+=o[k]});return r2(s)};
   var C=function(h,w,t2,l){return{h:h,w:w,t:t2,l:l}};
+  var FR=ev.map(function(x){return [fdate(x.d),x.o.c.toUpperCase()+(x.o.x?' - '+x.o.x:''),x.o.cp||'',x.i,x.e,x.m,x.sg,x.o.by||'']});
+  function fl8(l,v){return ['',l,'','','',v,'','']}
+  FR.push({tot:['TOTAL','','',ft.i,ft.e,r2(ft.i-ft.e),r2(ft.i-ft.g),'']});
+  FR.push({sec:'RESUMEN DEL EFECTIVO'});
+  FR.push(fl8('Efectivo al inicio',ind.ini));FR.push(fl8('Actividades de operación',ind.dir));FR.push(fl8('Actividades de inversión (máquinas y vehículos)',ind.inv));FR.push(fl8('Actividades de financiamiento (aportes y préstamos)',ind.fin));
+  FR.push({tot:['','EFECTIVO AL FINAL','','','',ind.fini,'','']});
+  FR.push({sec:'MÉTODO INDIRECTO (RESULTADOS − SITUACIÓN FINANCIERA)'});
+  FR.push(fl8('Resultado del período',ind.res));
+  [['(+) Depreciación (no es dinero que sale)',ind.dep],['(-) Ganancia / (+) pérdida por venta de activos',-ind.gv],['(-) Más derechos a cobrar',-ind.d.ar],['(-) Más anticipos a proveedores',-ind.d.antp],['(-) Más crédito fiscal',-ind.d.cf],['(+) Más derechos a pagar',ind.d.ap],['(+) Más anticipos de clientes',ind.d.antc],['(+) Más débito fiscal',ind.d.df]].forEach(function(x){if(x[1]!==0)FR.push(fl8(x[0],x[1]))});
+  FR.push({tot:['','EFECTIVO DE LA OPERACIÓN (INDIRECTO)','','','',ind.ind,'','']});
+  FR.push(fl8('Efectivo de la operación (directo)',ind.dir));
+  if(mg.sem.length){FR.push({sec:'MARGEN SEMANAL (semana al domingo)'});mg.sem.forEach(function(x){FR.push(['','Semana al '+fdate(x.k),'',x.c,x.p,x.m,'',''])})}
   D.push({id:'flujo',name:'Flujo de efectivo',title:'FLUJO DE EFECTIVO',
-    cols:[C('FECHA',12,'txt'),C('DESCRIPCIÓN',32,'txt',1),C('CLIENTE / PROVEEDOR',24,'txt',1),C('INGRESOS',14,'in'),C('EGRESOS',14,'out'),C('MARGEN',14,'num'),C('P. SIN GASTOS',15,'gr'),C('REGISTRÓ',13,'txt')],
-    rows:ev.map(function(x){return [fdate(x.d),x.o.c.toUpperCase()+(x.o.x?' - '+x.o.x:''),x.o.cp||'',x.i,x.e,x.m,x.sg,x.o.by||'']}),
-    total:['TOTAL','','',ft.i,ft.e,r2(ft.i-ft.e),r2(ft.i-ft.g),''],foot:'POR MARGEN FINAL , DEL '+fdate(f)+' AL '+fdate(t)+'|SIN GASTOS'});
-  function mrows(a){return a.map(function(x){return [x.k.slice(8)+'/'+x.k.slice(5,7)+'/'+x.k.slice(0,4),x.c,x.p,x.m]})}
-  D.push({id:'margenes',name:'Márgenes',title:'MARGEN DIARIO Y SEMANAL',
-    cols:[C('PERIODO',22,'txt'),C('COBROS',16,'in'),C('PAGOS',16,'out'),C('MARGEN',16,'num')],
-    rows:[{sec:'MARGEN DIARIO'}].concat(mrows(mg.dia),[{sec:'MARGEN SEMANAL (semana al domingo)'}],mrows(mg.sem))});
+    cols:[C('FECHA',12,'txt'),C('DESCRIPCIÓN',34,'txt',1),C('CLIENTE / PROVEEDOR',24,'txt',1),C('INGRESOS',14,'in'),C('EGRESOS',14,'out'),C('MARGEN',14,'num'),C('P. SIN GASTOS',15,'gr'),C('REGISTRÓ',13,'txt')],
+    rows:FR,foot:'POR MARGEN FINAL , DEL '+fdate(f)+' AL '+fdate(t)+'|SIN GASTOS'});
   function dv(L,lab){
     var rows=[{sec:lab}];L.forEach(function(o){rows.push([fdate(o.devd),o.c.toUpperCase()+(o.x?' - '+o.x:''),o.cp||'',o.bs,o.igs,o.p])});
     rows.push({tot:['','TOTAL','',sum(L,'bs'),sum(L,'igs'),sum(L,'p')]});return rows;
@@ -1227,16 +1235,14 @@ function docs(){
   var DV=S.ops.filter(function(o){return o.dev&&o.devd>=f&&o.devd<=t}),cf=sum(DV.filter(function(o){return o.nat==='pasivo'&&(o.k==='cos'||o.k==='gas'||o.k==='af')}),'igs'),df=sum(DV.filter(function(o){return o.nat==='activo'&&(o.k==='ing'||o.k==='vaf')}),'igs'),net=r2(cf-df);
   D.push({id:'igv',name:'IGV',title:'IGV DEL PERÍODO',cols:[C('CONCEPTO',40,'txt',1),C('MONTO',16,'num'),C('NOTA',50,'txt',1)],
     rows:[['Crédito fiscal (IGV de compras y gastos)',cf,'Lo que puedes descontar'],['Débito fiscal (IGV de ventas)',df,'Lo que debes declarar'],{tot:[net>=0?'IGV A FAVOR':'IGV POR PAGAR A SUNAT',Math.abs(net),'Crédito fiscal − débito fiscal = '+pn(net)]}]});
-  D.push({id:'indirecto',name:'Método indirecto',title:'MÉTODO INDIRECTO (RESULTADOS − SITUACIÓN FINANCIERA)',cols:[C('CONCEPTO',48,'txt',1),C('MONTO',16,'num'),C('NOTA',40,'txt',1)],
-    rows:[['Resultado del período',ind.res,'Del Estado de resultados'],['(+) Depreciación',ind.dep,'No es dinero que sale'],['(-) Ganancia / (+) pérdida por venta de activos',-ind.gv,'Va en inversión, no en operación'],['(-) Aumento de derechos a cobrar',-ind.d.ar,''],['(-) Aumento de anticipos a proveedores',-ind.d.antp,''],['(-) Aumento de crédito fiscal',-ind.d.cf,''],['(+) Aumento de derechos a pagar',ind.d.ap,''],['(+) Aumento de anticipos de clientes',ind.d.antc,''],['(+) Aumento de débito fiscal',ind.d.df,''],
-      {tot:['EFECTIVO DE LA OPERACIÓN (INDIRECTO)',ind.ind,'']},['Efectivo de la operación (directo)',ind.dir,'Cobros − pagos del Flujo de efectivo'],{tot:['DIFERENCIA',ind.diff,ind.diff===0?'Los dos métodos coinciden':'Revisa los datos']},
-      {sec:'RESUMEN DEL EFECTIVO'},['Efectivo al inicio',ind.ini,''],['Actividades de operación',ind.dir,''],['Actividades de inversión',ind.inv,'Compra y venta de máquinas y vehículos'],['Actividades de financiamiento',ind.fin,'Aportes y préstamos'],{tot:['EFECTIVO AL FINAL',ind.fini,ind.chk===0?'Cuadra con tu caja':'No cuadra: revisa']}]});
+  var GR={situacion:'inf',resultados:'inf',flujo:'inf',ventas:'reg',compras:'reg',activos:'reg',igv:'reg'},OR=['situacion','resultados','flujo','ventas','compras','activos','igv'];
+  D=D.filter(function(x){return GR[x.id]}).map(function(x){x.g=GR[x.id];return x}).sort(function(p,q){return OR.indexOf(p.id)-OR.indexOf(q.id)});
   return D;
 }
 /* ===== Vista previa ===== */
 function cellTxt(c,v){return (c.t==='txt'||v===''||v==null)?esc(v):money(v)}
 function drawPreview(){
-  var D=docs(),d=D.filter(function(x){return x.id===PV})[0]||D[0];PV=d.id;
+  var D=docs().filter(function(x){return x.g===PVG}),d=D.filter(function(x){return x.id===PV})[0]||D[0];PV=d.id;
   var h='<div class="chips" style="margin-bottom:6px">'+D.map(function(x){return '<button class="chip'+(x.id===PV?' on':'')+'" data-a="pv" data-v="'+x.id+'">'+x.name+'</button>'}).join('')+'</div>';
   h+='<div class="sub">'+esc(d.title)+' · del '+fdate(S.from)+' al '+fdate(S.to)+'</div><div class="pv"><table><thead><tr>'+d.cols.map(function(c){return '<th>'+c.h+'</th>'}).join('')+'</tr></thead><tbody>';
   function tr(cells,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'>'+cells.map(function(v,i){var c=d.cols[i],k='';if(c.t==='txt'&&c.l)k='l';else if(c.t==='in'&&v>0)k='ci';else if(c.t==='out'&&v>0)k='ce';else if(c.t==='gr'&&cls==='tt')k='gy';return '<td'+(k?' class="'+k+'"':'')+'>'+cellTxt(c,v)+'</td>'}).join('')+'</tr>'}
@@ -1244,19 +1250,24 @@ function drawPreview(){
   if(!d.rows.length)h+='<tr><td colspan="'+d.cols.length+'">No hay datos en estas fechas.</td></tr>';
   if(d.total)h+=tr(d.total,'tt');
   h+='</tbody></table></div>'+(d.foot?'<div class="sub" style="text-align:center">'+esc(d.foot.replace('|',' · '))+'</div>':'')
-   +'<button class="save" data-a="pvx">Descargar Excel (todas las pestañas)</button><button class="save" data-a="pvp">Descargar PDF</button>';
+   +'<button class="save" data-a="pvx">Descargar Excel</button><button class="save" data-a="pvp">Descargar PDF</button>';
   $('#sheet .sb').innerHTML=h;
 }
-function openPreview(){sheet('Vista previa','');drawPreview()}
+function openPreview(g){PVG=g||'inf';PV='';sheet(PVG==='reg'?'Vista previa: registros':'Vista previa: informe','');drawPreview()}
+function openDescargar(){
+  var R=function(g){return '<div class="exp" style="margin:0"><button data-a="prev" data-g="'+g+'">Ver</button><button data-a="xls" data-g="'+g+'">Excel</button><button data-a="pdf" data-g="'+g+'">PDF</button></div>'};
+  sheet('Descargar','<div class="card"><div class="sec"><span>Informe financiero</span></div><div class="note">Estado de situación financiera, Estado de resultados y Flujo de efectivo.</div>'+R('inf')+'</div><div class="card"><div class="sec"><span>Registros</span></div><div class="note">Ventas, compras, activos fijos e IGV, documento por documento.</div>'+R('reg')+'</div>');
+}
 
 /* ===== Excel con pestañas y color ===== */
 var XJ='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js',PL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 function fl(a){return{type:'pattern',pattern:'solid',fgColor:{argb:a}}}
-async function exportXls(){
+async function exportXls(g){
+  g=g||PVG||'inf';
   if(!(await need(XJ)))return;
   try{
     var wb=new ExcelJS.Workbook(),NAVY='FF0D1628',CY='FF35DDE6',GOLD='FFFFC21A',LB='FFFFD34D',GR='FF41D885',SKY='FFDCE9F7',SAL='FFFADBD0',GRY='FFE3E7ED',FM='"S/ "#,##0.00;-"S/ "#,##0.00',dash={style:'dashed',color:{argb:CY}};
-    docs().forEach(function(d){
+    docs().filter(function(x){return x.g===g}).forEach(function(d){
       var n=d.cols.length,ws=wb.addWorksheet(d.name.slice(0,31),{views:[{state:'frozen',ySplit:3,showGridLines:false}]});
       ws.columns=d.cols.map(function(c){return{width:c.w}});
       function last(){return String.fromCharCode(64+n)}
@@ -1288,7 +1299,7 @@ async function exportXls(){
       }
     });
     var buf=await wb.xlsx.writeBuffer();
-    dl('Contabilidad_Chumita_'+S.from+'_a_'+S.to+'.xlsx',new Uint8Array(buf));
+    dl((g==='reg'?'Registros':'Informe_financiero')+'_Chumita_'+S.from+'_a_'+S.to+'.xlsx',new Uint8Array(buf));
   }catch(e){toast('No se pudo preparar el Excel')}
 }
 /* ===== PDF con una página por cuadro ===== */
@@ -1298,10 +1309,11 @@ function band(doc,lg,sub){
   doc.setTextColor(255,211,77);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(sub,40,20);
   doc.setTextColor(20,30,45);
 }
-async function exportPdf(){
+async function exportPdf(g){
+  g=g||PVG||'inf';
   if(!(await need(PL)))return;
   try{
-    var D=docs(),doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),lg=await svgPng(logoSvg(),256,256),X0=14,W=182;
+    var D=docs().filter(function(x){return x.g===g}),doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),lg=await svgPng(logoSvg(),256,256),X0=14,W=182;
     D.forEach(function(d,di){
       if(di>0)doc.addPage();
       band(doc,lg,d.title+' · del '+fdate(S.from)+' al '+fdate(S.to));
@@ -1344,7 +1356,7 @@ async function exportPdf(){
       if(d.foot){var p=d.foot.split('|');y+=3;doc.setDrawColor(53,221,230);doc.setLineDashPattern([1.2,1.2],0);doc.rect(X0,y-4,W,8);doc.line(X0+W-26,y-4,X0+W-26,y+4);doc.setLineDashPattern([],0);doc.setFont('helvetica','bold');doc.setTextColor(20,30,45);doc.text(p[0],X0+(W-26)/2,y+1.2,{align:'center'});doc.text(p[1]||'',X0+W-13,y+1.2,{align:'center'})}
     });
     var np=doc.getNumberOfPages();for(var p=1;p<=np;p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(120,130,145);doc.text('Página '+p+' de '+np,196,291,{align:'right'})}
-    dl('Contabilidad_Chumita_'+S.from+'_a_'+S.to+'.pdf',doc.output('arraybuffer'));
+    dl((g==='reg'?'Registros':'Informe_financiero')+'_Chumita_'+S.from+'_a_'+S.to+'.pdf',doc.output('arraybuffer'));
   }catch(e){toast('No se pudo preparar el PDF')}
 }
 
